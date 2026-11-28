@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+target/
+dbt_packages/
+logs/
+.DS_Store
+.env
+*.p8
