@@ -1,0 +1,56 @@
+# Author: Janvi Chitroda
+# Copyright (c) 2026 Janvi Chitroda. All rights reserved.
+# Project: Investment Data Recon — Portfolio
+# Unauthorized copying or redistribution of this content is prohibited.
+
+name: recon_harness
+version: "1.0.0"
+config-version: 2
+profile: recon_harness
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Model bugs (platform lineage only), set from defects.yml by run.py
+  bug_no_dedupe: false
+  bug_ignore_deletes: false
+  bug_fx_trading_ccy: false
+  # Incremental behaviour
+  incr_mode: fixed            # naive | fixed
+  incr_lookback_hours: 24
+  # Simulated "what has arrived in raw at run time"
+  run_cutoff_ts: "2099-12-31 00:00:00"
+  # Tolerances
+  qty_tolerance: 0
+  price_tolerance: 0.000001
+  mv_tolerance: 0.01
+  ai_tolerance: 0.01
+  stale_business_days: 1
+
+models:
+  recon_harness:
+    staging:
+      +materialized: view
+      +schema: staging
+    platform:
+      intermediate:
+        +materialized: table
+        +schema: intermediate
+      core:
+        +materialized: table
+        +schema: core
+    qa:
+      +materialized: table
+      +schema: qa
+    recon:
+      +materialized: table
+      +schema: recon
+
+data_tests:
+  recon_harness:
+    +store_failures: true
+    +schema: test_failures
