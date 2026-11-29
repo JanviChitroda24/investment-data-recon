@@ -1,15 +1,24 @@
-Welcome to your new dbt project!
+<!--
+Author: Janvi Chitroda
+Copyright (c) 2026 Janvi Chitroda. All rights reserved.
+Project: Investment Data Recon — Portfolio
+Unauthorized copying or redistribution of this content is prohibited.
+-->
 
-### Using the starter project
+Author: Janvi Chitroda
 
-Try running the following commands:
-- dbt run
-- dbt test
+## What this is
 
+## Why (QA mindset)
 
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+## Architecture
+
+## Planted defects
+
+## Break taxonomy
+
+## How to run
+
+## Detection matrix
+
+## What's out of scope

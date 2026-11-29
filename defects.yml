@@ -1,0 +1,37 @@
+# Author: Janvi Chitroda
+# Copyright (c) 2026 Janvi Chitroda. All rights reserved.
+# Project: Investment Data Recon — Portfolio
+# Unauthorized copying or redistribution of this content is prohibited.
+
+# Feed issues: applied by the generator (they change what lands in RAW).
+feed:
+  dup_cdc_rows: false          # replay 3 CDC rows in the next load (same cdc_seq)
+  lagging_row: false           # one update stamped D7 17:05 but visible D8 09:00
+  missing_vendor_price: false  # no vendor price at all for one bond on day 1
+  stale_price: false           # all vendors freeze one equity after day 5
+  ai_on_equity: false          # source sends accrued interest on a stock
+
+# Model bugs: passed to dbt as --vars (they change platform models only).
+model:
+  bug_no_dedupe: false
+  bug_ignore_deletes: false
+  bug_fx_trading_ccy: false
+  incr_mode: fixed
+
+# Named scenarios override the defaults above.
+scenarios:
+  baseline: {}
+  demo:
+    feed:  {dup_cdc_rows: true, lagging_row: true, missing_vendor_price: true,
+            stale_price: true, ai_on_equity: true}
+    model: {bug_ignore_deletes: true, bug_fx_trading_ccy: true}
+  s01_dup_rows_handled:   {feed: {dup_cdc_rows: true}}
+  s02_no_dedupe:          {feed: {dup_cdc_rows: true}, model: {bug_no_dedupe: true}}
+  s03_ignore_deletes:     {model: {bug_ignore_deletes: true}}
+  s04_missing_price:      {feed: {missing_vendor_price: true}}
+  s05_stale_price:        {feed: {stale_price: true}}
+  s06_fx_trading_ccy:     {model: {bug_fx_trading_ccy: true}}
+  s07_ai_on_equity:       {feed: {ai_on_equity: true}}
+  s08_lagging_naive:      {feed: {lagging_row: true}, model: {incr_mode: naive}}
+  s09_delete_naive:       {model: {incr_mode: naive}}
+  s10_lagging_fixed:      {feed: {lagging_row: true}, model: {incr_mode: fixed}}
