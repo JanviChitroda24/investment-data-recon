@@ -1,0 +1,24 @@
+# Author: Janvi Chitroda
+# Copyright (c) 2026 Janvi Chitroda. All rights reserved.
+# Project: Investment Data Recon — Portfolio
+# Unauthorized copying or redistribution of this content is prohibited.
+
+version: 2
+sources:
+  - name: raw
+    database: RECON_DB
+    schema: RAW
+    tables:
+      - name: positions_cdc
+      - name: transactions_cdc
+      - name: vendor_prices
+      - name: vendor_hierarchy
+      - name: fx_rates
+      - name: securities
+      - name: portfolios
+      - name: business_calendar
+  - name: truth
+    database: RECON_DB
+    schema: TRUTH
+    tables:
+      - name: positions_eod

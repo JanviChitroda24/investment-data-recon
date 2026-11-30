@@ -59,7 +59,8 @@ def position_cdc(positions):
     rows.append(_position_row(error, "I", _load(error_day, "17:00:00"), error_qty))
     # The source cancels this booking the next morning, so the feed needs a delete rather than a missing row.
     rows.append(_position_row(error, "D", _load(_next_business_day(error_day), "08:00:00"), error_qty))
-    return _stamp_seq(rows, "load_ts", "portfolio_id", "security_id", "op")
+    # Seq is stamped once in apply_feed_defects, after the lagging update is in the row set.
+    return rows
 
 def _position_row(row, op, load_ts, qty):
     return {
