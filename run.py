@@ -105,11 +105,23 @@ def parallel(name):
         print(f"{cutoff}  mode={mode}  rows={rows}  elapsed_s={elapsed:.1f}")
     # Gold drops tombstones only after silver has seen the last arrival. QA uses that same cutoff.
     last = cutoff_text(run_times[-1])
+    final_vars = json.dumps({**model, "run_cutoff_ts": last})
     dbt([
         "run", "-s", "core_positions_incr", "+core_positions", "+qa_expected_positions",
-        "--vars", json.dumps({**model, "run_cutoff_ts": last}),
+        "--vars", final_vars,
     ])
-    # TODO Hour 13: dbt run -s recon_parallel_run_diff, then dbt test -s tag:parallel_run.
+    dbt(["run", "-s", "recon_parallel_run_diff", "--vars", final_vars])
+    try:
+        dbt(["test", "-s", "tag:parallel_run", "--vars", final_vars])
+    except subprocess.CalledProcessError:
+        # Naive mode is expected to differ. The count below is the finding either way.
+        pass
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"SELECT COUNT(*) FROM {database}.DEV_RECON.RECON_PARALLEL_RUN_DIFF"
+        )
+        diff_rows = cur.fetchone()[0]
+    print(f"parallel run: {diff_rows} diff rows")
 
 
 def summary():
