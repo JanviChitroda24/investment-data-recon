@@ -4,7 +4,7 @@
 # Unauthorized copying or redistribution of this content is prohibited.
 
 """dbt reads env_var() from the process and never loads .env itself."""
-import argparse, json, os, subprocess, sys
+import argparse, json, os, subprocess, sys, time
 from contextlib import contextmanager
 
 import snowflake.connector
@@ -69,8 +69,47 @@ def build(name):
 
 
 def parallel(name):
-    scenario_sections(name)  # reject a bad name now; the run itself is Hour 12
-    print(f"parallel --scenario {name}: deferred to Hour 12")
+    # Each distinct visible_at is one arrival. The first rebuilds silver; later ones merge.
+    _feed, model = scenario_sections(name)
+    database = os.environ["SNOWFLAKE_DATABASE"]
+    if not database.replace("_", "").isalnum():
+        raise SystemExit("refusing to interpolate an unsafe identifier")
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"SELECT DISTINCT visible_at FROM {database}.RAW.POSITIONS_CDC ORDER BY 1"
+        )
+        run_times = [row[0] for row in cur.fetchall() if row[0] is not None]
+    if not run_times:
+        raise SystemExit("no CDC run times in RAW.POSITIONS_CDC")
+
+    def cutoff_text(value):
+        # Raw stores the timestamp as text. A datetime still has to become text for JSON --vars.
+        return value.strftime("%Y-%m-%d %H:%M:%S") if hasattr(value, "strftime") else str(value)
+
+    mode = model["incr_mode"]
+    for index, visible_at in enumerate(run_times):
+        cutoff = cutoff_text(visible_at)
+        cmd = ["run", "-s", "stg_positions_cdc", "int_positions_latest_incr"]
+        if index == 0:
+            # A leftover silver table from another scenario would otherwise survive the merge.
+            cmd.append("--full-refresh")
+        cmd.extend(["--vars", json.dumps({**model, "run_cutoff_ts": cutoff})])
+        started = time.perf_counter()
+        dbt(cmd)
+        elapsed = time.perf_counter() - started
+        with connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                f"SELECT COUNT(*) FROM {database}.DEV_INTERMEDIATE.INT_POSITIONS_LATEST_INCR"
+            )
+            rows = cur.fetchone()[0]
+        print(f"{cutoff}  mode={mode}  rows={rows}  elapsed_s={elapsed:.1f}")
+    # Gold drops tombstones only after silver has seen the last arrival. QA uses that same cutoff.
+    last = cutoff_text(run_times[-1])
+    dbt([
+        "run", "-s", "core_positions_incr", "+core_positions", "+qa_expected_positions",
+        "--vars", json.dumps({**model, "run_cutoff_ts": last}),
+    ])
+    # TODO Hour 13: dbt run -s recon_parallel_run_diff, then dbt test -s tag:parallel_run.
 
 
 def summary():
