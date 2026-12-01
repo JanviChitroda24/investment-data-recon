@@ -63,9 +63,28 @@ def generate(name):
     run([sys.executable, "generator/generate.py", "--feed", json.dumps(feed)])
 
 
+def _failed_test_count():
+    # dbt already printed each failure. This is only the fail count from that invocation.
+    try:
+        with open(os.path.join("target", "run_results.json"), encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return 0
+    return sum(1 for row in payload.get("results", []) if row.get("status") == "fail")
+
+
 def build(name):
+    # Run every model first. A failing test must not stop recon_breaks from being built.
     _feed, model = scenario_sections(name)
-    dbt(["build", "--exclude", "tag:parallel_run", "--vars", json.dumps(model)])
+    flags = ["--exclude", "tag:parallel_run", "--vars", json.dumps(model)]
+    dbt(["run", *flags])
+    try:
+        dbt(["test", *flags])
+    except subprocess.CalledProcessError:
+        n = _failed_test_count()
+        if n == 0:
+            raise
+        print(f"{n} test failures (see above)")
 
 
 def parallel(name):
