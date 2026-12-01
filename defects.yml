@@ -6,7 +6,7 @@
 # Feed issues: applied by the generator (they change what lands in RAW).
 feed:
   dup_cdc_rows: false          # replay 3 CDC rows in the next load (same cdc_seq)
-  lagging_row: false           # one update stamped D7 17:05 but visible D8 09:00
+  lagging_row: false           # late +100 NVDA trade, loaded D7 17:05, visible D8 09:00
   missing_vendor_price: false  # no vendor price at all for one bond on day 1
   stale_price: false           # all vendors freeze one equity after day 5
   ai_on_equity: false          # source sends accrued interest on a stock
