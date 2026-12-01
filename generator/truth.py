@@ -76,8 +76,9 @@ def _trade(rng, portfolio, trade_date, book, txns):
     # On day five, the error trade gets booked too.
 # End of every day: 
     # it snapshots the book and saves each non-zero holding as that day's position, with accrued interest.
-def build(rng):
+def build(rng, lagging_row=False):
     txns, book, positions = [], {}, []
+    day7 = BUSINESS_DATES[6]
     for portfolio in PORTFOLIOS:
         pid = portfolio["portfolio_id"]
         must = list(REQUIRED_OPEN[pid])
@@ -92,6 +93,10 @@ def build(rng):
                 _trade(rng, portfolio, trade_date, book, txns)
         if trade_date == error_day:
             _add(txns, book, ERROR_TRADE["portfolio_id"], ERROR_TRADE["security_id"], trade_date, ERROR_TRADE["quantity"], True)
+        if lagging_row and trade_date == day7:
+            # Fixed size, after today's random trades, so this buy does not draw on the seeded generator.
+            _add(txns, book, "P_USD1", "EQ_NVDA", trade_date, 100)
+            txns[-1]["late_trade"] = True
         as_of = date.fromisoformat(trade_date)
         for (pid, sid), qty in sorted(book.items()):
             if qty:

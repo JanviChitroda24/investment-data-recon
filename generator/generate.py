@@ -28,9 +28,9 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     feed = json.loads(args.feed)
-    txns, positions = build(Random(SEED))
+    txns, positions = build(Random(SEED), lagging_row=bool(feed.get("lagging_row")))
     hierarchy, prices, rates = reference_market()
-    # Truth is uploaded from the returned positions, because lagging_row and ai_on_equity change the answer key.
+    # ai_on_equity still edits the answer key after the book is built. The late trade is already in it.
     positions_cdc, transactions_cdc, prices, positions = apply_feed_defects(
         position_cdc(positions),
         transaction_cdc(txns),
@@ -38,6 +38,8 @@ def main():
         positions,
         feed,
     )
+    for txn in txns:
+        txn.pop("late_trade", None)  # CDC timing only; the truth trade table does not carry it
     frames = [
         ("RAW.PORTFOLIOS", pd.DataFrame(PORTFOLIOS), "PORTFOLIOS", "RAW"),
         ("RAW.SECURITIES", pd.DataFrame(SECURITIES), "SECURITIES", "RAW"),

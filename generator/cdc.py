@@ -72,14 +72,20 @@ def _position_row(row, op, load_ts, qty):
 def transaction_cdc(txns):
     rows = []
     for txn in txns:
-        rows.append(_txn_row(txn, "I", _load(txn["trade_date"], "17:00:00")))
+        if txn.get("late_trade"):
+            # Not in the 17:00 batch: it loads five minutes later and cannot be seen until the next morning.
+            load_ts = _load(txn["trade_date"], "17:05:00")
+            rows.append(_txn_row(txn, "I", load_ts, _load(_next_business_day(txn["trade_date"]), "09:00:00")))
+        else:
+            rows.append(_txn_row(txn, "I", _load(txn["trade_date"], "17:00:00")))
         if txn["booked_in_error"]:
             rows.append(_txn_row(txn, "D", _load(_next_business_day(txn["trade_date"]), "08:00:00")))
     return _stamp_seq(rows, "load_ts", "txn_id", "op")
 
-def _txn_row(txn, op, load_ts):
+def _txn_row(txn, op, load_ts, visible_at=None):
     return {
-        "op": op, "load_ts": load_ts, "visible_at": load_ts, "txn_id": txn["txn_id"],
+        "op": op, "load_ts": load_ts, "visible_at": load_ts if visible_at is None else visible_at,
+        "txn_id": txn["txn_id"],
         "portfolio_id": txn["portfolio_id"], "security_id": txn["security_id"],
         "trade_date": txn["trade_date"], "quantity": txn["quantity"],
     }

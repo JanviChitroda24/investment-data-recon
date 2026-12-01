@@ -32,11 +32,18 @@ def _truth_row(truth_positions, portfolio_id, security_id, as_of):
     raise RuntimeError(f"truth position missing for {portfolio_id}/{security_id}/{as_of}")
 
 def _lagging_row(positions_cdc, truth_positions):
-    # The source really changed after the 17:00 stamp, so truth and the late U both carry the new quantity.
+    # Truth already includes the late buy. The 17:00 insert was stamped before that trade existed.
     day7, day8 = BUSINESS_DATES[6], BUSINESS_DATES[7]
     truth = _truth_row(truth_positions, "P_USD1", "EQ_NVDA", day7)
-    quantity = f"{Decimal(truth['quantity']) + Decimal('100'):.4f}"
-    truth["quantity"] = quantity
+    evening = next(
+        row for row in positions_cdc
+        if row["op"] == "I"
+        and row["portfolio_id"] == "P_USD1"
+        and row["security_id"] == "EQ_NVDA"
+        and row["as_of_date"] == day7
+        and row["load_ts"] == _load(day7, "17:00:00")
+    )
+    evening["quantity"] = f"{Decimal(truth['quantity']) - Decimal('100'):.4f}"
     positions_cdc.append({
         "op": "U",
         "load_ts": _load(day7, "17:05:00"),
@@ -44,7 +51,7 @@ def _lagging_row(positions_cdc, truth_positions):
         "portfolio_id": "P_USD1",
         "security_id": "EQ_NVDA",
         "as_of_date": day7,
-        "quantity": quantity,
+        "quantity": truth["quantity"],
         "accrued_interest": truth["accrued_interest"],
     })
     print(f"lagging_row: quantity +100 on P_USD1/EQ_NVDA/{day7}, visible_at {_load(day8, '09:00:00')}")
