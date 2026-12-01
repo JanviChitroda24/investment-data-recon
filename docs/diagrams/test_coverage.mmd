@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph M[Models under test]
+        direction LR
+        TR["TRUTH<br>positions_eod"]
+        STG[stg_positions_cdc]
+        QAP["qa_expected<br>positions"]
+        QAT["qa_expected<br>transactions"]
+        CP[core_positions]
+        CV[core_valuation]
+        RB[recon_breaks]
+        PD["recon_parallel<br>run_diff"]
+    end
+    subgraph T[20 tests]
+        direction LR
+        G1["<b>Testing the tester</b><br>qa_rebuild_matches_truth"]
+        G2["<b>Raw feed (warn)</b><br>raw_duplicate_cdc_deliveries"]
+        G3["<b>Positions</b><br>not_null · unique_key<br>sign_rule · completeness<br>roll_forward"]
+        G4["<b>Prices</b><br>not_missing · positive<br>currency_correct<br>vendor_hierarchy · not_stale"]
+        G5["<b>MV · AI · FX</b><br>mv_recalculation<br>ai_zero_for_non_bonds<br>ai_within_one_coupon<br>fwd_price_source_and_ccy"]
+        G6["<b>Recon comparison</b><br>position_source_eq_core<br>price_source_eq_core<br>mv_source_eq_core"]
+        G7["<b>Parallel run</b><br>parallel_run_no_diff"]
+    end
+    TR --> G1
+    QAP --> G1
+    STG --> G2
+    CP --> G3
+    QAP --> G3
+    QAT --> G3
+    CV --> G4
+    CV --> G5
+    RB --> G6
+    PD --> G7

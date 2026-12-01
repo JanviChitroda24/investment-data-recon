@@ -1,0 +1,59 @@
+flowchart LR
+    GEN["Python generator<br>seeded +<br>defects.yml"] --> RAW
+    GEN --> TRUTH
+    subgraph RAW[Bronze: RAW]
+        R1[positions_cdc]
+        R2[transactions_cdc]
+        R3["vendor_prices<br>vendor_hierarchy<br>fx_rates"]
+        R4["securities<br>portfolios<br>business_calendar"]
+    end
+    subgraph TRUTH[TRUTH answer key]
+        T1[positions_eod]
+    end
+    subgraph STG[Silver: staging views]
+        S1[stg_positions_cdc]
+        S2[stg_transactions_cdc]
+        S3["stg_prices<br>/ fx<br>/ reference"]
+    end
+    subgraph QA[QA lineage: reads RAW directly]
+        Q1[qa_expected_positions]
+        Q2[qa_expected_transactions]
+        Q3[qa_expected_valuation]
+    end
+    subgraph PLAT[Platform lineage: full refresh]
+        I1[int_positions_latest]
+        I2[int_prices_selected]
+        C1[core_positions]
+        C2[core_valuation]
+    end
+    subgraph INCR[Incremental path]
+        N1["int_positions_latest_incr<br>merge, lookback,<br>tombstones"]
+        N2[core_positions_incr]
+    end
+    subgraph RECON[Recon]
+        X1[recon_breaks]
+        X2[recon_layer_trace]
+        X3[recon_parallel_run_diff]
+    end
+    R1 --> S1
+    R2 --> S2
+    R3 --> S3
+    R4 --> S3
+    R1 --> Q1
+    R2 --> Q2
+    Q1 --> Q3
+    R3 --> Q3
+    R4 --> Q3
+    S1 --> I1 --> C1 --> C2
+    S3 --> I2 --> C2
+    I1 --> I2
+    S1 --> N1 --> N2
+    Q3 --> X1
+    C2 --> X1
+    X1 --> X2
+    C1 --> X3
+    N2 --> X3
+    X1 --> RES[("RESULTS schema<br>per scenario")]
+    X2 --> RES
+    X3 --> RES
+    RES --> APP[Streamlit demo]
