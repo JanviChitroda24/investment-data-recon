@@ -5,7 +5,7 @@ Project: Investment Data Recon — Portfolio
 Unauthorized copying or redistribution of this content is prohibited.
 -->
 
-Author: Janvi Chitroda
+# Investment Data Recon
 
 ## What this is
 
@@ -87,7 +87,7 @@ flowchart LR
     RES --> APP[Streamlit demo]
 ```
 
-PNG: data_flow.png
+[data_flow.png](docs/diagrams/data_flow.png)
 
 ### dbt lineage
 
@@ -167,17 +167,47 @@ flowchart TB
     PD --> G7
 ```
 
-PNG: test_coverage.png
+[test_coverage.png](docs/diagrams/test_coverage.png)
 
 ## How to run
 
-From this directory:
+From the repo root.
+
+Python 3.11 or 3.12 is required. dbt 1.11 does not support Python 3.14 yet.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Fill in `.env`.
+
+Run dbt through `python run.py dbt <args>`, not plain `dbt`. `run.py` loads `.env` and passes `--profiles-dir .`. Example: `python run.py dbt debug`.
+
+`generate`, `build`, and `parallel` take `--scenario`.
 
 ```bash
 python run.py generate --scenario baseline
 python run.py build --scenario baseline
+python run.py parallel --scenario baseline
 python run.py matrix
 ```
+
+On a fresh setup, run `parallel` once before `matrix`. The matrix copies `RECON_PARALLEL_RUN_DIFF` into the results schema.
+
+## Demo
+
+The app is read-only. It shows the stored results.
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+![Overview matrix](docs/screenshots/streamlit_01_overview_matrix.png)
+
+![s08 parallel diff](docs/screenshots/streamlit_09_s08_parallel_diff.png)
 
 ## Detection matrix
 
